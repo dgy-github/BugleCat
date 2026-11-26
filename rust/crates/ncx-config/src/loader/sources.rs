@@ -113,6 +113,7 @@ fn nanocodex_values(raw: &Table) -> BTreeMap<String, String> {
         "feedback_routing",
         "jev_mode",
         "os_sandbox",
+        "scope",
     ] {
         if let Some(v) = selected_scalar(raw, key) {
             out.insert(key.to_string(), v);
@@ -179,6 +180,7 @@ const PROFILE_KEYS: &[&str] = &[
     "feedback_memory",
     "feedback_routing",
     "jev_mode",
+    "scope",
 ];
 
 fn profile_values(selected: &Table) -> BTreeMap<String, String> {

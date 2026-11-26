@@ -418,6 +418,7 @@ pub(crate) fn load_config_impl(
         ("feedback_routing", &["NANOCODEX_FEEDBACK_ROUTING"]),
         ("jev_mode", &["NCX_JEV_MODE", "NANOCODEX_JEV_MODE"]),
         ("os_sandbox", &["NCX_OS_SANDBOX"]),
+        ("scope", &["NCX_SCOPE"]),
     ];
     for (field, env_keys) in env_map {
         for env_key in *env_keys {
@@ -647,6 +648,10 @@ pub(crate) fn load_config_impl(
             .get("os_sandbox")
             .map(|s| s.trim().to_lowercase())
             .unwrap_or_else(|| "off".into()),
+        scope: merged
+            .get("scope")
+            .map(|s| s.trim().to_string())
+            .unwrap_or_default(),
         hooks: parse_hooks(&nano_raw),
         mcp_servers: vec![],
     };

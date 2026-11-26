@@ -48,6 +48,7 @@ pub const WRITABLE_KEYS: &[&str] = &[
     "feedback_routing",
     "jev_mode",
     "os_sandbox",
+    "scope",
 ];
 
 /// Escape a string for a TOML basic (double-quoted) string value.
@@ -115,7 +116,12 @@ pub fn write_nanocodex_config(
         }
     }
     for (key, val) in updates {
-        if WRITABLE_KEYS.contains(key) && !val.is_empty() {
+        if !WRITABLE_KEYS.contains(key) {
+            continue;
+        }
+        if *key == "scope" && val.trim().is_empty() {
+            merged.remove(key);
+        } else if !val.is_empty() {
             merged.insert(key, val.to_string());
         }
     }

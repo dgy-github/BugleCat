@@ -1607,6 +1607,8 @@ pub struct Settings {
     feedback_memory: String,
     feedback_routing: String,
     jev_mode: String,
+    scope: String,
+    available_scopes: Vec<ScopeOption>,
     api_key_masked: String,
     has_api_key: bool,
     deepseek_api_key_masked: String,
@@ -1622,6 +1624,28 @@ pub struct Settings {
     available_models: Vec<String>,
     sandbox_modes: Vec<String>,
     approval_policies: Vec<String>,
+}
+
+#[derive(Serialize)]
+struct ScopeOption {
+    id: String,
+    name: String,
+    summary: String,
+    network: bool,
+    read_only: bool,
+}
+
+fn scope_options_for_workspace(workspace: &Path) -> Vec<ScopeOption> {
+    ncx_core::scope::discover_scopes(workspace)
+        .into_iter()
+        .map(|loaded| ScopeOption {
+            id: loaded.manifest.id,
+            name: loaded.manifest.name,
+            summary: loaded.manifest.duty.summary,
+            network: loaded.manifest.tools.network,
+            read_only: loaded.manifest.tools.writable_roots.is_empty(),
+        })
+        .collect()
 }
 
 fn settings_from_config(cfg: &Config) -> Settings {
@@ -1661,6 +1685,8 @@ fn settings_from_config(cfg: &Config) -> Settings {
         feedback_memory: cfg.feedback_memory.clone(),
         feedback_routing: cfg.feedback_routing.clone(),
         jev_mode: cfg.jev_mode.clone(),
+        scope: cfg.scope.clone(),
+        available_scopes: scope_options_for_workspace(&cfg.workspace),
         api_key_masked: redacted.get("api_key").cloned().unwrap_or_default(),
         has_api_key: !cfg.api_key.is_empty(),
         deepseek_api_key_masked: redacted
@@ -1840,6 +1866,14 @@ fn validate_orchestrator_setting_updates(updates: &HashMap<String, String>) -> R
     if let Some(raw) = updates.get("jev_mode") {
         if !ncx_config::VALID_JEV_MODES.contains(&raw.trim()) {
             return Err("jev_mode 不是受支持的值（期望 off / shadow / enforce）".into());
+        }
+    }
+    if let Some(raw) = updates.get("scope") {
+        let trimmed = raw.trim();
+        let looks_like_path =
+            trimmed.ends_with(".toml") || trimmed.contains('/') || trimmed.contains('\\');
+        if !trimmed.is_empty() && !looks_like_path && !ncx_core::scope::valid_scope_id(trimmed) {
+            return Err("scope 格式无效（期望 ASCII 字母/数字/-/_ 或 .toml 路径）".into());
         }
     }
     if let Some(raw) = updates.get("price_currency") {
@@ -5334,6 +5368,29 @@ mod tests {
         persist_validated_settings(&updates, &path).unwrap();
         let persisted = fs::read_to_string(&path).unwrap();
         assert!(persisted.contains("jev_mode = \"enforce\""), "{persisted}");
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn scope_setting_is_persisted_and_clearable() {
+        let root = unique_test_dir("scope-setting");
+        fs::create_dir_all(&root).unwrap();
+        let path = root.join("config.toml");
+        fs::write(&path, b"model = \"known-model\"\n").unwrap();
+
+        let set_updates = HashMap::from([("scope".into(), "log-reader".into())]);
+        persist_validated_settings(&set_updates, &path).unwrap();
+        let persisted = fs::read_to_string(&path).unwrap();
+        assert!(persisted.contains("scope = \"log-reader\""), "{persisted}");
+
+        let bad_updates = HashMap::from([("scope".into(), "bad scope id!".into())]);
+        assert!(persist_validated_settings(&bad_updates, &path).is_err());
+
+        let clear_updates = HashMap::from([("scope".into(), String::new())]);
+        persist_validated_settings(&clear_updates, &path).unwrap();
+        let cleared = fs::read_to_string(&path).unwrap();
+        assert!(!cleared.contains("scope ="), "{cleared}");
+
         let _ = fs::remove_dir_all(root);
     }
 

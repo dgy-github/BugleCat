@@ -1345,20 +1345,40 @@ async fn build_agent(
         workspace: Some(workspace),
         ..Default::default()
     };
-    let cfg = load_config(overrides).map_err(|e| e.to_string())?;
+    let mut cfg = load_config(overrides).map_err(|e| e.to_string())?;
+    let active_scope = if cfg.scope.trim().is_empty() {
+        None
+    } else {
+        let loaded = Rc::new(ncx_core::scope::resolve_scope(&cfg.workspace, &cfg.scope)?);
+        loaded.apply_to_config(&mut cfg, false);
+        Some(loaded)
+    };
     cfg.validate().map_err(|e| e.to_string())?;
 
     let mut runtime = ConfiguredHarnessRuntime::from_config(cfg.clone());
     if let Some(profile) = harness_profile {
         runtime = runtime.with_harness_profile(profile);
     }
-    let mut memory_store = MemoryStore::new(cfg.workspace.join(".ncx").join("memory"));
+    let base_memory_dir = cfg.workspace.join(".ncx").join("memory");
+    let mut memory_store = match active_scope.as_ref() {
+        Some(scope) => scope.memory_store(&base_memory_dir)?,
+        None => MemoryStore::new(base_memory_dir),
+    };
     memory_store.set_feedback_mode(&cfg.feedback_memory);
     let memory = Rc::new(memory_store);
     // Memory is recalled per prompt by AgentLoop (query-scoped), not dumped here.
     // Workspace-only: do NOT inject the developer's global ~/.claude/~/.codex
     // files (their handoff protocol would make a plain "hi" read HANDOFF.md etc.).
-    let instructions = load_workspace_instructions(&cfg.workspace, 16_000);
+    let mut instructions = load_workspace_instructions(&cfg.workspace, 16_000);
+    if let Some(scope) = active_scope.as_ref() {
+        let fragment = scope.context_fragment();
+        if instructions.trim().is_empty() {
+            instructions = fragment;
+        } else {
+            instructions.push_str("\n\n");
+            instructions.push_str(&fragment);
+        }
+    }
     let skills = discover_skills(&cfg.workspace);
     let plan_note = if runtime.profile().permissions.plan_mode {
         PLAN_MODE_NOTE.to_string()
@@ -1380,6 +1400,13 @@ async fn build_agent(
         })),
     };
     let mut tools = runtime.build_tools(cfg.workspace.clone(), sources, bindings)?;
+    if let Some(scope) = active_scope.as_ref() {
+        let home = std::env::var_os("USERPROFILE")
+            .or_else(|| std::env::var_os("HOME"))
+            .map(PathBuf::from);
+        tools.ctx.policy = scope.narrow_sandbox(&tools.ctx.policy, home.as_deref());
+        scope.install_into_registry(&mut tools);
+    }
     if !restored_plan.is_empty() {
         tools.ctx.plan.replace(restored_plan);
     }

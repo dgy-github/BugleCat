@@ -15,6 +15,25 @@
     providers = routes.filter((route) => !route.id.startsWith("preset:"));
   };
   onMount(() => { load().catch((error) => message = String(error)); });
+  const isLocalBaseUrl = (value: string): boolean =>
+    /^https?:\/\/(localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1\])(?::\d+)?(?:\/|$)/i.test(value.trim());
+
+  const localPresets = [
+    { name: "Ollama（本地）", baseUrl: "http://127.0.0.1:11434/v1", model: "qwen2.5:7b" },
+    { name: "llama.cpp（本地）", baseUrl: "http://127.0.0.1:8080/v1", model: "local-model" },
+    { name: "LM Studio（本地）", baseUrl: "http://127.0.0.1:1234/v1", model: "local-model" },
+  ] as const;
+
+  const applyLocalPreset = (preset: (typeof localPresets)[number]) => {
+    editingId = null;
+    name = preset.name;
+    protocol = "openai";
+    baseUrl = preset.baseUrl;
+    apiKey = "";
+    modelsText = preset.model;
+    message = `已填入 ${preset.name} 本地无密钥配置：点击“保存模型商”后可点“获取模型”自动同步本地模型列表`;
+  };
+
   const reset = () => { editingId = null; name = ""; protocol = "openai"; baseUrl = ""; apiKey = ""; modelsText = ""; };
   const edit = (item: Provider) => { editingId = item.id; name = item.name; protocol = item.protocol; baseUrl = item.base_url; apiKey = ""; modelsText = item.models.join("\n"); };
   const save = async () => {
@@ -56,25 +75,31 @@
 </script>
 
 <section class="custom-providers">
-  <div class="custom-provider-title"><div><strong>拓展模型商</strong><p>新增 OpenAI Compatible 或 Anthropic Messages 协议中转站。获取模型只验证目录；“测试对话”会真实请求 1 个输出 Token，可能产生极小费用。</p></div><button onclick={reset}>＋ 新增模型商</button></div>
+  <div class="custom-provider-title"><div><strong>本地模型 & 拓展模型商</strong><p>支持 Ollama / llama.cpp / LM Studio 本地无密钥直连，以及 OpenAI Compatible / Anthropic Messages 中转站。“测试对话”会真实请求 1 个输出 Token。</p></div><button onclick={reset}>＋ 新增模型商</button></div>
+  <div class="local-provider-presets" aria-label="本地模型快捷接入">
+    <span>本地一键填入：</span>
+    {#each localPresets as preset}
+      <button type="button" onclick={() => applyLocalPreset(preset)}>{preset.name}</button>
+    {/each}
+  </div>
   {#if providers.length}
     <div class="custom-provider-list">
       {#each providers as item (item.id)}
         <article class:active={item.active}>
           <div><strong>{item.name}</strong><span>{item.protocol === "openai" ? "OpenAI Compatible" : "Anthropic Messages"}</span>{#if item.active}<em>当前使用</em>{/if}</div>
-          <code>{item.base_url}</code><small>{item.has_api_key ? `Token ${item.api_key_masked}` : "未配置 Token"}</small>
+          <code>{item.base_url}</code><small>{item.has_api_key ? `Token ${item.api_key_masked}` : isLocalBaseUrl(item.base_url) ? "本地无密钥直连" : "未配置 Token"}</small>
           <div class="custom-provider-models" role="radiogroup" aria-label={`${item.name} 模型列表`}>{#each item.models as model}<button class:selected={item.active && item.selected_model === model} aria-pressed={item.active && item.selected_model === model} onclick={() => activate(item, model)} disabled={!!busy}>{item.active && item.selected_model === model ? "✓ " : ""}{model}</button>{/each}</div>
-          <div class="custom-provider-card-actions"><button onclick={() => edit(item)}>编辑</button><button onclick={() => discover(item)} disabled={!!busy}>{busy === `discover:${item.id}` ? "获取中（最多 15 秒）…" : "获取模型"}</button><button onclick={() => probeChat(item)} disabled={!!busy || !item.has_api_key || !item.models.length}>{busy === `probe:${item.id}` ? "测试中（最多 20 秒）…" : "测试对话"}</button><button class="danger" onclick={() => remove(item)}>删除</button></div>
+          <div class="custom-provider-card-actions"><button onclick={() => edit(item)}>编辑</button><button onclick={() => discover(item)} disabled={!!busy}>{busy === `discover:${item.id}` ? "获取中（最多 15 秒）…" : "获取模型"}</button><button onclick={() => probeChat(item)} disabled={!!busy || (!item.has_api_key && !isLocalBaseUrl(item.base_url)) || !item.models.length}>{busy === `probe:${item.id}` ? "测试中（最多 20 秒）…" : "测试对话"}</button><button class="danger" onclick={() => remove(item)}>删除</button></div>
         </article>
       {/each}
     </div>
   {/if}
   <div class="custom-provider-form">
     <h4>{editingId ? "编辑模型商" : "新增模型商"}</h4>
-    <label><span>名称</span><input bind:value={name} placeholder="例如：公司 GPT 中转站" /></label>
+    <label><span>名称</span><input bind:value={name} placeholder="例如：Ollama（本地）或公司中转站" /></label>
     <label><span>协议</span><select bind:value={protocol}><option value="openai">OpenAI Compatible</option><option value="anthropic">Anthropic Messages / Claude</option></select></label>
-    <label><span>Base URL</span><input bind:value={baseUrl} placeholder={protocol === "openai" ? "https://example.com/v1" : "https://example.com/v1"} /></label>
-    <label><span>Token</span><input type="password" bind:value={apiKey} placeholder={editingId ? "留空保持原 Token" : "输入 Token"} autocomplete="off" /></label>
+    <label><span>Base URL</span><input bind:value={baseUrl} placeholder={protocol === "openai" ? "http://127.0.0.1:11434/v1 或 https://example.com/v1" : "https://example.com/v1"} /></label>
+    <label><span>Token</span><input type="password" bind:value={apiKey} placeholder={editingId ? "留空保持原 Token" : isLocalBaseUrl(baseUrl) ? "本地接口可留空（无密钥直连）" : "输入 Token"} autocomplete="off" /></label>
     <label><span>模型 ID（每行一个）</span><textarea bind:value={modelsText} rows="3" placeholder={protocol === "openai" ? "gpt-5.6-sol" : "claude-sonnet-4-5"}></textarea></label>
     <div class="custom-provider-actions"><button class="ok" onclick={save} disabled={busy === "save"}>{busy === "save" ? "保存中…" : "保存模型商"}</button>{#if editingId}<button onclick={reset}>取消编辑</button>{/if}</div>
   </div>

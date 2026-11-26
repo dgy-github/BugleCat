@@ -527,6 +527,10 @@ pub fn resolve_scope_from_env(workspace: &Path) -> Result<Option<LoadedScope>, S
 
 /// Discover all valid scopes across `~/.nanocodex/agents` and `<workspace>/agents`
 /// (workspace scopes shadow global scopes with the same `id`).
+pub fn discover_scopes(workspace: &Path) -> Vec<LoadedScope> {
+    discover_scopes_with_home(workspace, default_home().as_deref())
+}
+
 pub fn discover_scopes_with_home(workspace: &Path, home: Option<&Path>) -> Vec<LoadedScope> {
     let mut by_id: BTreeMap<String, LoadedScope> = BTreeMap::new();
     let dirs = home

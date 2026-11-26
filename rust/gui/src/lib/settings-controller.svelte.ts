@@ -5,6 +5,7 @@ import type { PluginController } from "./plugin-controller.svelte";
 const MODEL_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 const MODEL_REFRESH_STALE_MS = 10 * 60 * 1000;
 
+export type ScopeOption = { id: string; name: string; summary: string; network: boolean; read_only: boolean };
 export type Settings = {
   model: string; base_url: string; vl_model: string; vl_base_url: string; sandbox_mode: string;
   approval_policy: string; reasoning_effort: string; max_iterations: number; max_tool_calls: number;
@@ -12,6 +13,8 @@ export type Settings = {
   orchestrator_max_depth: number; orchestrator_max_subtasks: number;
   feedback_memory: "off" | "shadow" | "on"; feedback_routing: "off" | "shadow" | "on";
   jev_mode: "off" | "shadow" | "enforce";
+  scope: string;
+  available_scopes: ScopeOption[];
   context_edit_enabled: boolean; context_edit_max_chars: number; context_edit_keep_recent_messages: number;
   context_edit_max_tool_result_chars: number; price_in: number; price_out: number; price_currency: "CNY" | "USD";
   alibaba_attachment_parser_enabled: boolean;
@@ -221,6 +224,7 @@ export class SettingsController {
       feedback_memory: settings.feedback_memory || "shadow",
       feedback_routing: settings.feedback_routing || "shadow",
       jev_mode: settings.jev_mode || "off",
+      scope: settings.scope?.trim() || "",
       context_edit_enabled: String(settings.context_edit_enabled), context_edit_max_chars: String(settings.context_edit_max_chars),
       context_edit_keep_recent_messages: String(settings.context_edit_keep_recent_messages),
       context_edit_max_tool_result_chars: String(settings.context_edit_max_tool_result_chars),

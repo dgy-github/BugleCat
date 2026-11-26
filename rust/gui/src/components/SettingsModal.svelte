@@ -22,6 +22,8 @@
     feedback_memory: "off" | "shadow" | "on";
     feedback_routing: "off" | "shadow" | "on";
     jev_mode: "off" | "shadow" | "enforce";
+    scope: string;
+    available_scopes: { id: string; name: string; summary: string; network: boolean; read_only: boolean }[];
     context_edit_enabled: boolean;
     context_edit_max_chars: number;
     context_edit_keep_recent_messages: number;
@@ -193,13 +195,13 @@
   let settingsShell = $state<HTMLElement>();
   let dialogTitle = $state<HTMLHeadingElement>();
   let restoreFocus: HTMLElement | null = null;
-  const sections: { id: SettingsSection; icon: string; label: string; detail: string }[] = [
-    { id: "general", icon: "⌘", label: "通用", detail: "模型与运行限制" },
-    { id: "models", icon: "◇", label: "模型与费用", detail: "厂商目录和计价" },
-    { id: "connection", icon: "⌁", label: "连接与媒体", detail: "接口、密钥和视觉" },
-    { id: "skills", icon: "✦", label: "Skills", detail: "技能凭据与就绪状态" },
-    { id: "context", icon: "☷", label: "上下文", detail: "压缩和保留策略" },
-    { id: "plugins", icon: "▦", label: "插件", detail: "能力与运行诊断" },
+  const sections: { id: SettingsSection; paths: string[]; label: string; detail: string }[] = [
+    { id: "general", paths: ["M4 6h16", "M4 12h16", "M4 18h16", "M9 4v4", "M15 10v4", "M10 16v4"], label: "通用", detail: "模型与运行限制" },
+    { id: "models", paths: ["M12 3L3 7.5 12 12l9-4.5L12 3Z", "M3 12l9 4.5 9-4.5", "M3 16.5L12 21l9-4.5"], label: "模型与费用", detail: "厂商目录和计价" },
+    { id: "connection", paths: ["M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L10.7 5.23", "M14 11a5 5 0 0 0-7.07 0L4.8 13.12a5 5 0 0 0 7.07 7.07l1.41-1.41"], label: "连接与媒体", detail: "接口、密钥和视觉" },
+    { id: "skills", paths: ["M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z", "M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"], label: "Skills", detail: "技能凭据与就绪状态" },
+    { id: "context", paths: ["M4 6h16", "M4 10h16", "M4 14h11", "M4 18h8"], label: "上下文", detail: "压缩和保留策略" },
+    { id: "plugins", paths: ["M4 4h6.5v6.5H4z", "M13.5 4H20v6.5h-6.5z", "M4 13.5h6.5V20H4z", "M13.5 13.5H20V20h-6.5z"], label: "插件", detail: "能力与运行诊断" },
   ];
 
   const closeSettings = () => {
@@ -250,13 +252,13 @@
     <div bind:this={settingsShell} class="settings-shell" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1" onkeydown={handleDialogKeydown}>
       <header class="settings-header">
         <div><h2 bind:this={dialogTitle} id="settings-title" tabindex="-1">设置</h2><p>配置 BugleCat 的模型、连接与扩展能力</p></div>
-        <button class="settings-close" onclick={closeSettings} disabled={saving} aria-label="关闭设置">×</button>
+        <button class="settings-close" onclick={closeSettings} disabled={saving} aria-label="关闭设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></button>
       </header>
       <div class="settings-layout">
         <nav class="settings-nav" aria-label="设置分类">
           {#each sections as section}
             <button class:active={activeSection === section.id} aria-current={activeSection === section.id ? "page" : undefined} onclick={() => (activeSection = section.id)}>
-              <span class="settings-nav-icon">{section.icon}</span>
+              <span class="settings-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{#each section.paths as d}<path {d} />{/each}</svg></span>
               <span><strong>{section.label}</strong><small>{section.detail}</small></span>
             </button>
           {/each}
@@ -269,30 +271,41 @@
         </nav>
         <div class="settings-content">
           {#if activeSection === "general"}
-            <section class="settings-page"><div class="settings-page-head"><h3>通用</h3><p>选择默认模型并控制每轮 Agent 的执行规模。</p></div>
+            <section class="settings-page"><div class="settings-page-head"><h3>通用</h3><p>配置外观、默认模型与当前会话的运行模式。</p></div>
               <div class="settings-card">
                 <div class="settings-appearance-row"><span><strong>外观主题</strong><small>立即生效，并在下次启动时保留</small></span><div class="theme-segments" role="group" aria-label="外观主题"><button class:active={themeMode === "system"} aria-pressed={themeMode === "system"} onclick={() => setThemeMode("system")}>跟随系统</button><button class:active={themeMode === "light"} aria-pressed={themeMode === "light"} onclick={() => setThemeMode("light")}>浅色</button><button class:active={themeMode === "dark"} aria-pressed={themeMode === "dark"} onclick={() => setThemeMode("dark")}>深色</button></div></div>
-                <label><span><strong>Agent / 编排模式</strong><small>立即切换；运行中的任务不变，当前会话下一轮生效</small></span><select value={executionMode} onchange={(event) => selectExecutionMode(event.currentTarget.value as "agent" | "orchestrator")}><option value="agent">Agent（单智能体）</option><option value="orchestrator">多 Agent 编排</option></select></label>
-                <label><span><strong>当前会话 Harness</strong><small>{harnessProfileLocked ? `已锁定为 ${harnessProfileLabel(harnessProfile)}；新建会话后可选择` : "决定当前会话的工具与上下文；选择后立即生效"}</small></span><select value={harnessProfile} disabled={harnessProfileLocked} onchange={(event) => selectHarnessProfile(event.currentTarget.value)}>{#each harnessProfiles as option}<option value={option.id}>{option.label} — {option.desc}</option>{/each}</select></label>
                 <label><span><strong>当前模型</strong><small>保存后重建当前 Agent，当前会话下一轮立即使用</small></span><select bind:value={settings.model}>{#each settings.available_models as m}<option value={m}>{m}</option>{/each}</select></label>
                 <label><span><strong>思考程度</strong><small>适配 DeepSeek Harness 推理等级</small></span><select bind:value={settings.reasoning_effort}>{#each REASONING_EFFORTS as option}<option value={option.id}>{option.label}</option>{/each}</select></label>
-                <label><span><strong>模型调用上限</strong><small>单轮最多请求模型的次数</small></span><input type="number" min="1" bind:value={settings.max_iterations} /></label>
-                <label><span><strong>工具调用上限</strong><small>0 表示禁用工具调用</small></span><input type="number" min="0" bind:value={settings.max_tool_calls} /></label>
+                <label><span><strong>Agent / 编排模式</strong><small>立即切换；运行中的任务不变，当前会话下一轮生效</small></span><select value={executionMode} onchange={(event) => selectExecutionMode(event.currentTarget.value as "agent" | "orchestrator")}><option value="agent">Agent（单智能体）</option><option value="orchestrator">多 Agent 编排</option></select></label>
+                <label><span><strong>当前会话 Harness</strong><small>{harnessProfileLocked ? `已锁定为 ${harnessProfileLabel(harnessProfile)}；新建会话后可选择` : "决定当前会话的工具与上下文；选择后立即生效"}</small></span><select value={harnessProfile} disabled={harnessProfileLocked} onchange={(event) => selectHarnessProfile(event.currentTarget.value)}>{#each harnessProfiles as option}<option value={option.id}>{option.label} — {option.desc}</option>{/each}</select></label>
+                <label><span><strong>运行作用域（Scope）</strong><small>{settings.available_scopes.find((item) => item.id === settings.scope)?.summary || "按 agents/*.toml 收敛读写目录、工具与联网边界；保存后新建会话生效"}</small></span><select bind:value={settings.scope}><option value="">默认（不限制作用域）</option>{#each settings.available_scopes as item}<option value={item.id}>{item.name} ({item.id}){item.read_only ? " · 只读" : ""}{item.network ? "" : " · 断网"}</option>{/each}{#if settings.scope && !settings.available_scopes.some((item) => item.id === settings.scope)}<option value={settings.scope}>{settings.scope}（自定义路径/ID）</option>{/if}</select></label>
               </div>
-              <div class="settings-card"><div class="settings-card-title"><strong>多 Agent 资源预算</strong><small>降低数值可减少调用与费用；保存后下一轮生效</small></div>
-                <label><span><strong>普通任务 Worker</strong><small>并行候选数量（1–4）</small></span><input type="number" min="1" max="4" bind:value={settings.orchestrator_workers} /></label>
-                <label><span><strong>高风险任务 Worker</strong><small>复杂任务候选数量（1–6）</small></span><input type="number" min="1" max="6" bind:value={settings.orchestrator_high_workers} /></label>
-                <label><span><strong>验证重试</strong><small>验证失败后的重跑次数（0–3）</small></span><input type="number" min="0" max="3" bind:value={settings.orchestrator_verify_retries} /></label>
-                <label><span><strong>递归深度</strong><small>复杂任务继续拆分的层数（0–2）</small></span><input type="number" min="0" max="2" bind:value={settings.orchestrator_max_depth} /></label>
-                <label><span><strong>子任务上限</strong><small>单次分解最多子任务（1–12）</small></span><input type="number" min="1" max="12" bind:value={settings.orchestrator_max_subtasks} /></label>
-              </div>
-              <div class="settings-card"><div class="settings-card-title"><strong>智能复利反馈闭环</strong><small>控制项目记忆效用加权与编排复杂度在线升档策略</small></div>
-                <label><span><strong>记忆效用反馈</strong><small>shadow 仅统计对比；on 启用 Beta 后验加权与自动降级</small></span><select bind:value={settings.feedback_memory}><option value="off">off（关闭）</option><option value="shadow">shadow（影子观察）</option><option value="on">on（启用加权与降级）</option></select></label>
-                <label><span><strong>编排路由反馈</strong><small>shadow 仅记录推荐；on 在低通过率分桶上自动单调升档</small></span><select bind:value={settings.feedback_routing}><option value="off">off（关闭）</option><option value="shadow">shadow（影子观察）</option><option value="on">on（启用自动升档）</option></select></label>
-              </div>
-              <div class="settings-card"><div class="settings-card-title"><strong>Jev 结论核验</strong><small>回复提交前核对“已运行 / 测试通过”等声明；保存后下一轮生效</small></div>
-                <label><span><strong>核验模式</strong><small>shadow 只记录并显示核验状态；enforce 在“已运行 / 测试通过”声明缺证据或与记录矛盾时，要求先修订再提交。调用 Jev 模型需设置 NCX_JEV_API_KEY，概率分数不会显示</small></span><select bind:value={settings.jev_mode}><option value="off">off（关闭）</option><option value="shadow">shadow（影子核验）</option><option value="enforce">enforce（拦截矛盾声明）</option></select></label>
-              </div>
+              <details class="settings-advanced">
+                <summary>
+                  <span><strong>高级与实验选项</strong><small>调用上限、多 Agent 资源预算、反馈闭环与 Jev 结论核验</small></span>
+                  <svg class="settings-advanced-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </summary>
+                <div class="settings-advanced-body">
+                  <div class="settings-card"><div class="settings-card-title"><strong>执行上限</strong><small>限制单轮最多模型请求与工具调用次数</small></div>
+                    <label><span><strong>模型调用上限</strong><small>单轮最多请求模型的次数</small></span><input type="number" min="1" bind:value={settings.max_iterations} /></label>
+                    <label><span><strong>工具调用上限</strong><small>0 表示禁用工具调用</small></span><input type="number" min="0" bind:value={settings.max_tool_calls} /></label>
+                  </div>
+                  <div class="settings-card"><div class="settings-card-title"><strong>多 Agent 资源预算</strong><small>降低数值可减少调用与费用；保存后下一轮生效</small></div>
+                    <label><span><strong>普通任务 Worker</strong><small>并行候选数量（1–4）</small></span><input type="number" min="1" max="4" bind:value={settings.orchestrator_workers} /></label>
+                    <label><span><strong>高风险任务 Worker</strong><small>复杂任务候选数量（1–6）</small></span><input type="number" min="1" max="6" bind:value={settings.orchestrator_high_workers} /></label>
+                    <label><span><strong>验证重试</strong><small>验证失败后的重跑次数（0–3）</small></span><input type="number" min="0" max="3" bind:value={settings.orchestrator_verify_retries} /></label>
+                    <label><span><strong>递归深度</strong><small>复杂任务继续拆分的层数（0–2）</small></span><input type="number" min="0" max="2" bind:value={settings.orchestrator_max_depth} /></label>
+                    <label><span><strong>子任务上限</strong><small>单次分解最多子任务（1–12）</small></span><input type="number" min="1" max="12" bind:value={settings.orchestrator_max_subtasks} /></label>
+                  </div>
+                  <div class="settings-card"><div class="settings-card-title"><strong>智能复利反馈闭环</strong><small>控制项目记忆效用加权与编排复杂度在线升档策略</small></div>
+                    <label><span><strong>记忆效用反馈</strong><small>shadow 仅统计对比；on 启用 Beta 后验加权与自动降级</small></span><select bind:value={settings.feedback_memory}><option value="off">off（关闭）</option><option value="shadow">shadow（影子观察）</option><option value="on">on（启用加权与降级）</option></select></label>
+                    <label><span><strong>编排路由反馈</strong><small>shadow 仅记录推荐；on 在低通过率分桶上自动单调升档</small></span><select bind:value={settings.feedback_routing}><option value="off">off（关闭）</option><option value="shadow">shadow（影子观察）</option><option value="on">on（启用自动升档）</option></select></label>
+                  </div>
+                  <div class="settings-card"><div class="settings-card-title"><strong>Jev 结论核验</strong><small>回复提交前核对“已运行 / 测试通过”等声明；保存后下一轮生效</small></div>
+                    <label><span><strong>核验模式</strong><small>shadow 只记录并显示核验状态；enforce 在“已运行 / 测试通过”声明缺证据或与记录矛盾时，要求先修订再提交。调用 Jev 模型需设置 NCX_JEV_API_KEY，概率分数不会显示</small></span><select bind:value={settings.jev_mode}><option value="off">off（关闭）</option><option value="shadow">shadow（影子核验）</option><option value="enforce">enforce（拦截矛盾声明）</option></select></label>
+                  </div>
+                </div>
+              </details>
               <div class="settings-callout">权限模式在对话输入框中切换，设置页不再维护第二套沙箱与审批状态。</div>
             </section>
           {:else if activeSection === "models"}

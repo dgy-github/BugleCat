@@ -143,6 +143,8 @@ pub struct Config {
     pub jev_mode: String,
     /// OS-level sandbox for shell commands (`"off" | "enforce"`, default off).
     pub os_sandbox: String,
+    /// Active scoped agent selector (`ncx-scope/v1` id or `.toml` path; empty = unrestricted).
+    pub scope: String,
     pub hooks: Vec<HookConfig>,
     /// MCP servers loaded from `~/.nanocodex/mcp.toml`.
     pub mcp_servers: Vec<McpServerConfig>,
@@ -199,6 +201,7 @@ impl Default for Config {
             feedback_routing: "shadow".to_string(),
             jev_mode: "off".to_string(),
             os_sandbox: "off".to_string(),
+            scope: String::new(),
             hooks: vec![],
             mcp_servers: vec![],
         }

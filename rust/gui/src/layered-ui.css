@@ -29,42 +29,43 @@
   .hover-depth > svg, .hover-depth > img { transform: none; }
 }
 :root, :root[data-theme="light"] {
-  --paper: #f6f5ef; --paper-2: #eaece3; --paper-3: #dfe3d8;
-  --surface: #fffef9; --surface-soft: #f2f3ec;
-  --ink: #20382f; --ink-2: #455a50; --ink-3: #66766b; --ink-4: #718073;
-  --accent: #28634b; --accent-deep: #1d4937; --accent-ink: #ffffff;
-  --accent-soft: #e0ecdf; --accent-line: #8aaf95;
-  --line: #dce2d6; --line-strong: #bac8bb;
-  --ring: 0 0 0 3px #91b9a077;
-  --scene-art: #fff0d5; --scene-orbit: #d9e5cb;
-  --scene-shadow: 0 16px 36px #233c2c12;
+  --paper: #f7f8fa; --paper-2: #eff1f5; --paper-3: #e5e7ee;
+  --surface: #ffffff; --surface-soft: #f9fafb;
+  --ink: #111827; --ink-2: #374151; --ink-3: #6b7280; --ink-4: #9ca3af;
+  --accent: #2563eb; --accent-deep: #1d4ed8; --accent-ink: #ffffff;
+  --accent-soft: #eff6ff; --accent-line: #93c5fd;
+  --line: #e5e7eb; --line-strong: #d1d5db;
+  --ring: 0 0 0 3px rgba(37, 99, 235, 0.22);
+  --scene-art: #fff5e2; --scene-orbit: #e8eef8;
+  --scene-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
 }
 :root[data-theme="dark"] {
-  --paper: #17211e; --paper-2: #1c2a23; --paper-3: #2b3a30;
-  --surface: #202d26; --surface-soft: #26342c;
-  --ink: #eef2e6; --ink-2: #c6d1c4; --ink-3: #a3b3a4; --ink-4: #98aa9b;
-  --accent: #a4d2b0; --accent-deep: #c5e3ca; --accent-ink: #172c21;
-  --accent-soft: #304a39; --accent-line: #658d72;
-  --line: #35483b; --line-strong: #546b58;
-  --scene-art: #ead7b5; --scene-orbit: #354c37;
-  --scene-shadow: 0 16px 36px #00000026;
+  --paper: #111317; --paper-2: #171a20; --paper-3: #20242c;
+  --surface: #1b1f26; --surface-soft: #222731;
+  --ink: #f3f4f6; --ink-2: #d1d5db; --ink-3: #9ca3af; --ink-4: #6b7280;
+  --accent: #3b82f6; --accent-deep: #60a5fa; --accent-ink: #ffffff;
+  --accent-soft: rgba(59, 130, 246, 0.16); --accent-line: rgba(96, 165, 250, 0.45);
+  --line: rgba(255, 255, 255, 0.08); --line-strong: rgba(255, 255, 255, 0.16);
+  --ring: 0 0 0 3px rgba(59, 130, 246, 0.30);
+  --scene-art: #2a2722; --scene-orbit: #1f2733;
+  --scene-shadow: 0 16px 36px rgba(0, 0, 0, 0.32);
 }
 body, main, .main { background: var(--paper); }
 .sidebar { background: var(--paper-2); border-right: 1px solid var(--line); }
 .side-brand { letter-spacing: -.035em; }
-.new-session { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); border-radius: 12px; }
-.new-session:hover { background: var(--accent-deep); color: var(--accent-ink); }
+.new-session { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--sh-1); }
+.new-session:hover { background: var(--paper); color: var(--ink); border-color: var(--accent-line); box-shadow: var(--sh-1); }
 .recent-item.active { background: var(--surface); border-color: var(--line); }
 .topbar { background: var(--paper); padding-inline: 1.6rem; }
 .topbar .tbtn { color: var(--ink-2); }
-.conversation-tab.active::after { height: 3px; border-radius: 3px; }
+.conversation-tab.active::after { height: 2.5px; border-radius: 3px; }
 .scroll { padding: 1.8rem 2.4rem; overflow-x: clip; }
 .topbar .mobile-sidebar-toggle { display: none; }
 .composer-shell { background: var(--surface); border-radius: 19px; box-shadow: var(--scene-shadow); backdrop-filter: none; }
 .composer-shell:focus-within { border-color: var(--accent); }
 .composer-shell > textarea:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; border-radius: 8px; }
 .send-round { background: var(--accent); color: var(--accent-ink); }
-.user .bubble { background: var(--accent-soft); border-radius: 17px 17px 4px 17px; }
+.user .bubble { background: var(--accent-soft); color: var(--ink); border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 17px 17px 4px 17px; }
 .rightpanel, .settings-shell { background: var(--surface); }
 .welcome-scene { width: 100%; max-width: 960px; margin: auto; padding: 1rem 0 1.5rem; flex: 0 0 auto; }
 .welcome-eyebrow { display: flex; align-items: center; gap: 9px; font: 10px var(--font-mono); letter-spacing: .14em; color: var(--ink-3); }
