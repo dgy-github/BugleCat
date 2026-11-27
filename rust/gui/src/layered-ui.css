@@ -1,12 +1,22 @@
 /* Layered studio theme: shared product tokens, stable reading surfaces. */
-.live-activity { margin-left: 1.4rem; }
+.live-activity { margin-left: 1.4rem; display: flex; flex-direction: column; gap: 0.25rem; }
 .live-activity .thinking { margin: 0; padding: 0; }
 .live-reasoning > summary { display: flex; align-items: center; gap: .5rem; cursor: pointer; color: var(--ink-3); list-style: none; }
 .live-reasoning > summary::-webkit-details-marker { display: none; }
 .live-reasoning-label { font-size: .75rem; color: var(--ink-4); }
-.live-reasoning .reasoning-content { margin: .6rem 0 0 2rem; max-height: 12rem; overflow-y: auto; }
-.scroll .tool-run.current-run { max-height: none; overflow: visible; }
-.tool-run.current-run.settled > summary { display: none; }
+.live-reasoning .reasoning-content,
+.reasoning-run .reasoning-content { margin: .5rem 0 0 1.8rem; max-height: 12rem; overflow-y: auto; overscroll-behavior: contain; }
+.live-activity .live-tools { margin-left: 1.8rem; }
+.live-activity .live-tools > summary { width: fit-content; }
+.tool-run .tool-timeline { max-height: 12rem; overflow-y: auto; overscroll-behavior: contain; padding-right: 0.35rem; }
+.tool-run .tool-timeline::-webkit-scrollbar,
+.live-reasoning .reasoning-content::-webkit-scrollbar,
+.reasoning-run .reasoning-content::-webkit-scrollbar { width: 8px; }
+.tool-run .tool-timeline::-webkit-scrollbar-thumb,
+.live-reasoning .reasoning-content::-webkit-scrollbar-thumb,
+.reasoning-run .reasoning-content::-webkit-scrollbar-thumb {
+  background: var(--line-strong); border: 2px solid transparent; background-clip: padding-box; border-radius: var(--r-pill);
+}
 .hover-depth {
   --rx: 0deg; --ry: 0deg;
   /* The pointer target must not move: otherwise hover changes its own hit box. */

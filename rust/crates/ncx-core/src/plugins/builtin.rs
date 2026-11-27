@@ -183,6 +183,7 @@ impl HarnessPlugin for ProcessToolsPlugin {
         host.tool(Box::new(crate::terminal_tools::TerminalResizeTool));
         host.tool(Box::new(crate::terminal_tools::TerminalCloseTool));
         host.tool(Box::new(crate::terminal_tools::TerminalListTool));
+        host.tool(Box::new(crate::desktop_ui_tool::DesktopUiTool));
         Ok(())
     }
 }

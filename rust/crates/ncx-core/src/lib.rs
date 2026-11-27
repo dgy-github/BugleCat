@@ -16,6 +16,7 @@ pub mod context_retrieval;
 pub mod context_store;
 pub mod context_trace;
 pub mod custom_commands;
+pub mod desktop_ui_tool;
 pub mod editor_tool;
 pub mod genome;
 pub mod goal_tools;

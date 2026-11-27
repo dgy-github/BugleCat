@@ -77,8 +77,9 @@
     return -1;
   });
   let activeReasoning = $derived(reasoningIdx === null ? null : messages[reasoningIdx]);
-  let runningTools = $derived(messages.slice(lastUserIndex + 1).flatMap(message =>
-    message.role === "tool_group" ? message.tools.filter(tool => tool.result === undefined).map(tool => tool.name) : []));
+  let currentTurnTools = $derived(messages.slice(lastUserIndex + 1).flatMap(message =>
+    message.role === "tool_group" ? message.tools : []));
+  let runningTools = $derived(currentTurnTools.filter(tool => tool.result === undefined).map(tool => tool.name));
 
   async function copyMessage(text: string, index: number) {
     try {
@@ -197,6 +198,40 @@
       {:else}
         <div class="thinking" role="status"><img class="thinking-cat" src={buglecatAsset("thinking", 24)} alt="" aria-hidden="true" />{runningTools.length ? `执行中 · ${runningTools.join("、")}` : streamingIdx !== null ? "正在输出…" : "思考中…"}</div>
       {/if}
+      {#if currentTurnTools.length > 0}
+        <details class="tool-run live-tools">
+          <summary>
+            <span class="tool-run-caret" aria-hidden="true">›</span>
+            <span class="tool-run-icon" aria-hidden="true">⌘</span>
+            <span class="tool-run-label">{runningTools.length ? `已调用 ${currentTurnTools.length} 个工具（执行中）` : `已执行 ${currentTurnTools.length} 个工具`}</span>
+            <span class="tool-run-status">展开查看</span>
+          </summary>
+          <div class="tool-timeline">
+            {#each currentTurnTools as tool}
+              <details
+                class="tool-event"
+                class:running={tool.result === undefined}
+                class:error={tool.result !== undefined && toolOutcome(tool.result) === "err"}
+              >
+                <summary>
+                  <span class="tool-event-caret" aria-hidden="true">›</span>
+                  <span class="tool-event-icon" aria-hidden="true">⚙</span>
+                  <span class="tname">{tool.name}</span>
+                  {#if tool.result === undefined}
+                    <span class="trunning">运行中</span>
+                  {:else}
+                    <span class="tstatus {toolOutcome(tool.result)}">{toolOutcome(tool.result) === "err" ? "失败" : "完成"}</span>
+                  {/if}
+                </summary>
+                {#if tool.args}<pre class="tool-detail tool-args">参数：{tool.args}</pre>{/if}
+                {#if tool.result !== undefined && toolOutcome(tool.result) !== "empty"}
+                  <pre class="tool-detail tool-result">{tool.result}</pre>
+                {/if}
+              </details>
+            {/each}
+          </div>
+        </details>
+      {/if}
     </div>
 {/snippet}
 
@@ -282,7 +317,8 @@
       </details>
       {/if}
     {:else}
-      <details class="tool-run" class:settled={message.settled} class:current-run={busy && index > lastUserIndex} open={!message.settled || (busy && index > lastUserIndex)}>
+      {#if !(busy && index > lastUserIndex)}
+      <details class="tool-run" class:settled={message.settled} class:current-run={busy && index > lastUserIndex}>
         <summary>
           <span class="tool-run-caret" aria-hidden="true">›</span>
           <span class="tool-run-icon" aria-hidden="true">⌘</span>
@@ -318,6 +354,7 @@
           {/each}
         </div>
       </details>
+      {/if}
     {/if}
   {/each}
   {#if busy && messages.length === lastUserIndex + 1}

@@ -5689,17 +5689,17 @@ mod tests {
         assert!(bridge.contains("only the execution result and a brief recommended next action"));
         assert!(bridge.contains("do not recap tool calls, logs, or intermediate process"));
 
-        // Tool logs remain visible while the turn is running.
+        // Tool logs stay collapsed by default unless the user expands them.
         let group = conversation
-            .split_once("<details class=\"tool-run\"")
+            .split_once("<details class=\"tool-run\" class:settled")
             .unwrap()
             .1
             .split_once("</details>")
             .unwrap()
             .0;
         assert!(conversation.contains("<details class=\"tool-run\""));
-        assert!(group.contains("class:settled={message.settled}"));
-        assert!(group.contains("open={!message.settled"));
+        assert!(conversation.contains("class=\"tool-run live-tools\""));
+        assert!(!group.contains("open={"));
         assert!(group.contains("已执行 {message.tools.length} 个工具"));
         assert!(group.contains("toolGroupFailureCount(message)"));
         assert!(group.contains("{#each message.tools as tool}"));

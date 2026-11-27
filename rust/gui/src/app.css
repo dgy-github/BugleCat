@@ -407,7 +407,7 @@ header {
   list-style: none;
 }
 .tool-run > summary::-webkit-details-marker { display: none; }
-.tool-run:not(.settled) > summary { display: none; }
+.tool-run:not(.settled) > summary,
 .tool-run.settled > summary {
   display: flex;
   align-items: center;
@@ -420,10 +420,12 @@ header {
   cursor: pointer;
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
+.tool-run:not(.settled) > summary:hover,
 .tool-run.settled > summary:hover {
   color: var(--tool-log-text);
   background: color-mix(in srgb, var(--ink) 3%, transparent);
 }
+.tool-run:not(.settled) > summary:focus-visible,
 .tool-run.settled > summary:focus-visible { outline: none; box-shadow: var(--ring) inset; }
 .tool-run-caret {
   width: 0.72rem;
